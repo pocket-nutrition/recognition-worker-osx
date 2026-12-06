@@ -72,6 +72,28 @@ async def normalize(image: bytes, settings: Settings) -> bytes:
         return out.read_bytes()
 
 
+async def sample_rgb(image: bytes, side: int, settings: Settings) -> bytes:
+    """The photo shrunk to `side` x `side` pixels, as raw RGB triplets. Same ffmpeg sandbox as `normalize`."""
+    with tempfile.TemporaryDirectory(prefix="pn-worker-") as tmp:
+        src, out = Path(tmp) / "in.bin", Path(tmp) / "pixels.rgb"
+        src.write_bytes(image)
+        try:
+            code, _ = await _run(
+                [
+                    settings.ffmpeg_bin, "-nostdin", "-loglevel", "error", "-y",
+                    "-protocol_whitelist", "file",
+                    "-i", str(src), "-frames:v", "1", "-vf", f"scale={side}:{side}",
+                    "-f", "rawvideo", "-pix_fmt", "rgb24", str(out),
+                ],
+                timeout=60,
+            )
+        except TranscriptionError as exc:
+            raise ImageError("image conversion timed out") from exc
+        if code != 0 or not out.exists() or out.stat().st_size != side * side * 3:
+            raise ImageError("image could not be decoded")
+        return out.read_bytes()
+
+
 async def describe(
     jpeg: bytes, settings: Settings, transport: httpx.AsyncBaseTransport | None = None
 ) -> tuple[str, Extraction]:

@@ -8,6 +8,10 @@ class Settings(BaseSettings):
 
     server_url: str
     key: str
+    # "local": the models on this machine (Handy, LM Studio). "stub": deterministic demo answers from the
+    # YAML file in `stub_config`, for App Review and integration tests (website#224); no model is called.
+    mode: Literal["local", "stub"] = "local"
+    stub_config: str = ""
     handy_bin: str = "/Applications/Handy.app/Contents/MacOS/handy"
     handy_model: str = "handy-computer/cohere-transcribe-03-2026-gguf/cohere-transcribe-03-2026-Q5_K_M.gguf"
     ffmpeg_bin: str = "ffmpeg"

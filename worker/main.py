@@ -5,15 +5,16 @@ import signal
 from worker.client import ServerClient
 from worker.config import Settings
 from worker.pipeline import Steps, process
+from worker.stub import build_steps
 
 log = logging.getLogger("worker")
 
 MAX_BACKOFF_S = 60
 
 
-async def run(settings: Settings, client: ServerClient, stop: asyncio.Event) -> None:
+async def run(settings: Settings, client: ServerClient, stop: asyncio.Event, steps: Steps | None = None) -> None:
     """Pull and process jobs one at a time until `stop` is set."""
-    steps = Steps(settings)
+    steps = steps or build_steps(settings)
     backoff = 1.0
     while not stop.is_set():
         try:
@@ -35,13 +36,15 @@ async def run(settings: Settings, client: ServerClient, stop: asyncio.Event) -> 
 async def amain() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     settings = Settings()
+    steps = build_steps(settings)  # a bad stub config stops here, before any job is claimed
+    log.info("worker started in %s mode", settings.mode)
     client = ServerClient(settings)
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
         loop.add_signal_handler(sig, stop.set)
     try:
-        await run(settings, client, stop)
+        await run(settings, client, stop, steps)
     finally:
         await client.aclose()
 

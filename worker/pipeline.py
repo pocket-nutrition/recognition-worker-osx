@@ -22,7 +22,11 @@ log = logging.getLogger(__name__)
 VAULT_DELIVERY_FAILED = "vault delivery failed"
 
 
-class NoSpeech(Exception):
+class SafeFailure(Exception):
+    """A failure whose message is fixed text, never user content, so it can be shown to the phone."""
+
+
+class NoSpeech(SafeFailure):
     pass
 
 
@@ -122,7 +126,7 @@ async def process(job: Job, client: ServerClient, settings: Settings, steps: Ste
     except Exception as exc:
         # The detail stays in the log; what the phone sees is a short, content-free reason.
         log.exception("job %s failed", job.ticket_id)
-        reason = str(exc) if isinstance(exc, NoSpeech) else type(exc).__name__
+        reason = str(exc) if isinstance(exc, SafeFailure) else type(exc).__name__
         try:
             await deposit(_payload(job, "failed", None, reason))
             await client.fail(job.lease_id, reason)

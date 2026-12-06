@@ -1,0 +1,72 @@
+# Stub worker cases (website#224): what the demo worker answers, for App Review and integration tests.
+# Read when the worker starts in stub mode (WORKER_MODE=stub, WORKER_STUB_CONFIG=<this file>).
+# Foods are named here as search queries with a quantity; candidates (and so nutrition) come from the
+# public ingredient search, exactly like the real worker's. Change this file, not the code.
+
+# Language of the queries, of the ingredient search, and of the texts below.
+language: en
+
+# Seconds spent in each stage, so the app shows its usual progress.
+delays_s:
+  transcribing: 3
+  extracting: 4
+
+photo:
+  # The photo is shrunk to this many pixels per side; each pixel counts for the nearest colour below,
+  # and the colour with the most pixels picks the case.
+  sample_px: 32
+  colours:
+    - {name: red,   rgb: [200, 40, 40],   case: tomatoes}
+    - {name: green, rgb: [50, 150, 60],   case: salad}
+    - {name: white, rgb: [235, 235, 230], case: rice_and_chicken}
+    - {name: black, rgb: [15, 15, 15],    case: no_food}
+    # Anything else (a grey or mixed scene) still gives a meal.
+    - {name: grey,  rgb: [110, 110, 110], case: pasta}
+
+audio:
+  # The clip goes to the first bucket whose max_s is above its duration; the last bucket takes the rest.
+  buckets:
+    - {max_s: 2,  case: too_short}
+    - {max_s: 10, case: snack}
+    - {case: lunch}
+
+cases:
+  tomatoes:
+    text: Sliced tomatoes with olive oil.
+    items:
+      - {raw_text: sliced tomatoes, query: tomato, quantity: 150, unit: g, cooking_method: raw}
+      - {raw_text: olive oil, query: olive oil, quantity: 10, unit: g}
+  salad:
+    text: A green salad with cucumber.
+    items:
+      - {raw_text: lettuce, query: lettuce, quantity: 80, unit: g, cooking_method: raw}
+      - {raw_text: cucumber, query: cucumber, quantity: 100, unit: g, cooking_method: raw}
+      - {raw_text: olive oil, query: olive oil, quantity: 10, unit: g}
+  rice_and_chicken:
+    text: A bowl of rice with grilled chicken.
+    items:
+      - {raw_text: rice, query: rice, quantity: 200, unit: g, cooking_method: boiled}
+      - {raw_text: grilled chicken, query: chicken breast, quantity: 120, unit: g, cooking_method: grilled}
+  pasta:
+    text: A plate of pasta with butter.
+    items:
+      - {raw_text: pasta, query: pasta, quantity: 200, unit: g, cooking_method: boiled}
+      - {raw_text: butter, query: butter, quantity: 10, unit: g}
+  no_food:
+    text: No food in this photo.
+    items: []
+  too_short:
+    # The same reason the real worker gives for a clip without speech.
+    error: no speech detected
+  snack:
+    text: I had an apple and a yogurt.
+    items:
+      - {raw_text: an apple, query: apple, quantity: 1, unit: piece, cooking_method: raw}
+      - {raw_text: a yogurt, query: yogurt, quantity: 125, unit: g}
+  lunch:
+    text: For lunch I had grilled salmon with steamed broccoli, rice and a slice of bread.
+    items:
+      - {raw_text: grilled salmon, query: salmon, quantity: 150, unit: g, cooking_method: grilled}
+      - {raw_text: steamed broccoli, query: broccoli, quantity: 100, unit: g, cooking_method: steamed}
+      - {raw_text: rice, query: rice, quantity: 150, unit: g, cooking_method: boiled}
+      - {raw_text: a slice of bread, query: bread, quantity: 40, unit: g}
