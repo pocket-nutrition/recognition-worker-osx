@@ -1,4 +1,4 @@
-"""End-to-end check of the demo recognition path (website#224), against a real vault and recognition server.
+"""End-to-end check of the demo recognition path, against a real vault and recognition server.
 
 It does what the apps do: mint a drop token in the vault, upload a capture with the four vault fields,
 follow the ticket, then find the sealed record in the vault and open it with the inbox key. Expected
@@ -7,8 +7,8 @@ outcomes come from the stub's own config (stub/cases.yaml), so nothing is duplic
 Uses throwaway vault accounts only (never a real user's), kept in a local state file (chmod 600):
 
     python -m scripts.demo_e2e register STATE      # two throwaway accounts: "demo" and "control"
-    # put the demo one on the list:  pocket-nutrition-infra/recognition-demo.sh add <printed username>
-    python -m scripts.demo_e2e run STATE           # 4 photos + 3 clips on demo, 1 photo on control
+    # add the demo one to the recognition server's RECOGNITION_DEMO_ACCOUNTS (the printed username)
+    python -m scripts.demo_e2e run STATE           # 4 photos + 3 clips on demo; control must be refused
     python -m scripts.demo_e2e delete STATE        # erase both accounts and everything stored for them
 
 Needs ffmpeg (to make the JPEGs and m4a clips) and network access to both servers.
@@ -50,13 +50,13 @@ def register(http: httpx.Client) -> dict:
     inbox = PrivateKey.generate()
     username = f"e2e-demo-{secrets.token_hex(4)}"
     auth_hash = _b64(secrets.token_bytes(32))
-    keyring = json.dumps({"v": 1, "inbox_public_key": _b64(bytes(inbox.public_key)), "note": "website#224 e2e"})
+    keyring = json.dumps({"v": 1, "inbox_public_key": _b64(bytes(inbox.public_key)), "note": "demo e2e"})
     body = {
         "username": username,
         "kdf": {**KDF, "salt": _b64(secrets.token_bytes(16))},
         "auth_hash": auth_hash,
         "keyring": keyring,
-        "device_label": "website#224 e2e",
+        "device_label": "demo e2e",
     }
     resp = http.post(f"{VAULT}/v1/accounts", json=body)
     resp.raise_for_status()
@@ -91,7 +91,8 @@ def make_media(tmp: Path) -> dict[str, tuple[str, bytes, str]]:
     return media
 
 
-def submit(http: httpx.Client, account: dict, upload: tuple[str, bytes, str]) -> tuple[str, dict]:
+def mint_drop(http: httpx.Client, account: dict) -> tuple[str, str]:
+    """A fresh record id and a drop token for it, as the apps mint before a capture."""
     record_id = str(uuid.uuid4())
     drop = http.post(
         f"{VAULT}/v1/drops",
@@ -99,16 +100,48 @@ def submit(http: httpx.Client, account: dict, upload: tuple[str, bytes, str]) ->
         json={"record_id": record_id, "type": "capture", "key_id": "inbox", "ttl_s": 3600, "max_writes": 2},
     )
     drop.raise_for_status()
+    return record_id, drop.json()["token"]
+
+
+def post_capture(
+    http: httpx.Client, account: dict, upload: tuple[str, bytes, str], record_id: str, token: str
+) -> httpx.Response:
     inbox_public = _b64(bytes(PrivateKey(base64.b64decode(account["inbox_secret"])).public_key))
     form = {
         "vault_url": VAULT,
-        "vault_token": drop.json()["token"],
+        "vault_token": token,
         "vault_record_id": record_id,
         "inbox_public_key": inbox_public,
     }
-    resp = http.post(f"{RECOGNITION}/captures", files={"audio": upload}, data=form)
+    return http.post(f"{RECOGNITION}/captures", files={"audio": upload}, data=form)
+
+
+def submit(http: httpx.Client, account: dict, upload: tuple[str, bytes, str]) -> tuple[str, dict]:
+    record_id, token = mint_drop(http, account)
+    resp = post_capture(http, account, upload, record_id, token)
     resp.raise_for_status()
     return record_id, resp.json()
+
+
+def refusal_problems(http: httpx.Client, account: dict, upload: tuple[str, bytes, str]) -> list[str]:
+    """An account on neither list: GET /access says no, POST /captures is refused with 403
+    account_not_allowed, and nothing reaches the vault. Returns what did not match."""
+    problems = []
+    record_id, token = mint_drop(http, account)
+    access = http.get(f"{RECOGNITION}/access", params={"vault_url": VAULT}, headers={"Authorization": f"Bearer {token}"})
+    if access.status_code != 200 or access.json() != {"allowed": False}:
+        problems.append(f"GET /access {access.status_code} {access.text[:120]}")
+    resp = post_capture(http, account, upload, record_id, token)
+    code = resp.json().get("code") if resp.headers.get("content-type", "").startswith("application/json") else None
+    if resp.status_code != 403 or code != "account_not_allowed":
+        problems.append(f"POST /captures {resp.status_code} {resp.text[:120]}")
+        if resp.is_success:  # taken after all: do not leave it queued for a worker
+            ticket = resp.json()
+            http.delete(f"{RECOGNITION}/captures/{ticket['id']}", headers={"Authorization": f"Bearer {ticket['secret']}"})
+    time.sleep(CONTROL_WAIT_S)
+    if open_drop(http, account, record_id) is not None:
+        problems.append("a result reached the vault")
+    return problems
 
 
 def follow(http: httpx.Client, ticket: dict, budget_s: float) -> tuple[dict, list[str]]:
@@ -195,20 +228,12 @@ def run(http: httpx.Client, state: dict) -> int:
             print(f"{'OK ' if not problems else 'BAD'} {name:12} {' -> '.join(seen):40} {time.time() - started:5.1f}s "
                   f"{(payload or {}).get('error') or items} {'; '.join(problems)}")
 
-        # The control account is not on the demo list: the stub must never take its capture. It stays queued
-        # for the real worker, or that worker (the owner's Mac, if it is up) answers it with its own models.
-        record_id, ticket = submit(http, control, media["photo-red"])
-        time.sleep(CONTROL_WAIT_S)
-        headers = {"Authorization": f"Bearer {ticket['secret']}"}
-        status = http.get(f"{RECOGNITION}/captures/{ticket['id']}", headers=headers).json()["status"]
-        http.delete(f"{RECOGNITION}/captures/{ticket['id']}", headers=headers).raise_for_status()
-        payload = open_drop(http, control, record_id)
-        answered = ((payload or {}).get("result") or {}).get("transcript")
-        by_stub = answered == expected("photo-red").get("text")
-        failures += by_stub
-        who = "the stub!" if by_stub else ("the real worker" if payload else "nobody yet")
-        print(f"{'BAD' if by_stub else 'OK '} control      status after {CONTROL_WAIT_S}s: {status}, answered by {who} "
-              f"(ticket deleted)")
+        # The control account is on neither list: refused before anything is queued, so neither
+        # the stub nor the real worker ever sees its capture.
+        problems = refusal_problems(http, control, media["photo-red"])
+        failures += bool(problems)
+        print(f"{'BAD' if problems else 'OK '} control      access denied, 403 account_not_allowed, nothing in the "
+              f"vault after {CONTROL_WAIT_S}s {'; '.join(problems)}")
     return failures
 
 
@@ -236,7 +261,7 @@ def main() -> int:
             args.state.touch(mode=0o600)
             args.state.write_text(json.dumps(state))
             print(f"demo account: {state['demo']['username']} (add it to the demo list)")
-            print(f"control account: {state['control']['username']} (leave it off)")
+            print(f"control account: {state['control']['username']} (leave it off both lists)")
             return 0
         state = json.loads(args.state.read_text())
         if args.action == "run":

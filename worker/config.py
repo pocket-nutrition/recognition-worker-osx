@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     server_url: str
     key: str
     # "local": the models on this machine (Handy, LM Studio). "stub": deterministic demo answers from the
-    # YAML file in `stub_config`, for App Review and integration tests (website#224); no model is called.
+    # YAML file in `stub_config`, for App Review and integration tests; no model is called.
     mode: Literal["local", "stub"] = "local"
     stub_config: str = ""
     handy_bin: str = "/Applications/Handy.app/Contents/MacOS/handy"

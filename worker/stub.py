@@ -1,4 +1,4 @@
-"""Stub mode (website#224): deterministic outcomes for App Review and integration tests, no models.
+"""Stub mode: deterministic outcomes for App Review and integration tests, no models.
 
 The stub replaces only the slow stages (speech-to-text, extraction, vision). Everything else is the real
 worker: claim, progress, the public ingredient search for candidates, sealing, `PUT /v1/drop`, complete.

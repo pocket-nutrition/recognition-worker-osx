@@ -24,8 +24,8 @@ seal the result to the phone's inbox key → deposit it in the user's vault
   Photos go to a vision model instead.
 - Ingredient candidates come from the public ingredient search, never from the model.
 - The result is sealed to the phone's inbox key and deposited in the user's
-  [vault](https://github.com/pocket-nutrition/vault). When no vault was requested, or the deposit fails, it
-  goes back to the recognition server instead.
+  [vault](https://github.com/pocket-nutrition/vault). The result goes to the vault or nowhere: if the
+  deposit fails, the job fails, and the recognition server never keeps a result.
 - It handles one job at a time.
 
 ## Why it is safe to run at home
@@ -116,6 +116,7 @@ description. The ones you will most likely touch:
 | `WORKER_HANDY_BIN`, `WORKER_HANDY_MODEL` | Where Handy is installed, and which of its models transcribes |
 | `WORKER_API_URL` | The ingredient search that supplies candidates (the public Pocket Nutrition API by default) |
 | `WORKER_VAULT_TRUSTED_HOSTS` | Vault hosts you run that may resolve to a private address (empty by default) |
+| `WORKER_MODE`, `WORKER_STUB_CONFIG` | `stub` answers from a YAML file ([stub/cases.yaml](stub/cases.yaml)) without any model, for demos and integration tests; the [Dockerfile](Dockerfile) runs this mode. Default `local` |
 
 ## Troubleshooting
 

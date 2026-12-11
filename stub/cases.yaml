@@ -1,4 +1,4 @@
-# Stub worker cases (website#224): what the demo worker answers, for App Review and integration tests.
+# Stub worker cases: what the demo worker answers, for App Review and integration tests.
 # Read when the worker starts in stub mode (WORKER_MODE=stub, WORKER_STUB_CONFIG=<this file>).
 # Foods are named here as search queries with a quantity; candidates (and so nutrition) come from the
 # public ingredient search, exactly like the real worker's. Change this file, not the code.

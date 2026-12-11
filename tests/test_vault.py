@@ -21,7 +21,7 @@ def drop(url="https://vault.example", key=KEY) -> Drop:
         "http://vault.example",  # not https
         "https://user:pw@vault.example",  # credentials in URL
         "https://127.0.0.1",  # loopback
-        "https://192.168.1.10",  # home network
+        "https://192.168.1.10",  # private network
         "https://169.254.169.254",  # link-local metadata
         "https://[::1]",
         "file:///etc/passwd",
@@ -45,7 +45,7 @@ async def test_origin_is_normalised(settings):
 
 
 def private_host(monkeypatch, address="192.168.1.105"):
-    """Makes every hostname resolve to `address`, like split-horizon DNS on the home network."""
+    """Makes every hostname resolve to `address`, like split-horizon DNS on a private network."""
     monkeypatch.setattr(
         "worker.vault.socket.getaddrinfo", lambda host, port: [(2, 1, 6, "", (address, port))]
     )

@@ -1,4 +1,4 @@
-# The demo stub worker (website#224). The real worker runs on the owner's Mac with launchd (deploy/),
+# The demo stub worker. The real worker runs on a Mac with launchd (deploy/),
 # since its models need that machine; in a container only the stub mode makes sense.
 FROM python:3.12-slim
 

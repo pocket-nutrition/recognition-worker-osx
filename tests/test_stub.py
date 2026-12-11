@@ -1,4 +1,4 @@
-"""Stub mode (website#224): the shipped config, the deterministic rules, and a full job through `process`."""
+"""Stub mode: the shipped config, the deterministic rules, and a full job through `process`."""
 
 import json
 import shutil

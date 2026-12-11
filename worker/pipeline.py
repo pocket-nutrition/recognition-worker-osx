@@ -119,7 +119,7 @@ async def process(job: Job, client: ServerClient, settings: Settings, steps: Ste
             if await deposit(_payload(job, "done", result, None)):
                 await client.complete(job.lease_id)
             else:
-                # The result goes to the vault or nowhere: the server never keeps one (website#78).
+                # The result goes to the vault or nowhere: the server never keeps one.
                 await client.fail(job.lease_id, VAULT_DELIVERY_FAILED)
     except LeaseLost:
         log.warning("lost the lease on %s", job.ticket_id)
