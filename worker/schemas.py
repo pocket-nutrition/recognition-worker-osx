@@ -25,6 +25,13 @@ class Candidate(BaseModel):
     ingredient_id: str
     name: str
     score: float
+    # From the search, for the phone to tell choices apart and to know a sure match from a guess. Optional:
+    # a phone reads a candidate without them (an older worker, an older API) as a guess.
+    brand: str | None = None
+    # "ingredient", "recipe" or "off_product" (a packaged product).
+    product_type: str | None = None
+    # The spoken name is exactly a name, plural or alias of this food.
+    exact_match: bool | None = None
 
 
 class ExtractedItem(BaseModel):

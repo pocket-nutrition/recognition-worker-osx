@@ -12,7 +12,7 @@ DOMAIN="gui/$(id -u)"
 
 case "${1:-}" in
 install)
-    [ -x "$WORKER_DIR/.venv/bin/python" ] || { echo "missing $WORKER_DIR/.venv: see CLAUDE.md (Dev)" >&2; exit 1; }
+    [ -x "$WORKER_DIR/.venv/bin/python" ] || { echo "missing $WORKER_DIR/.venv: see AGENTS.md (Dev)" >&2; exit 1; }
     [ -f "$WORKER_DIR/.env" ] || { echo "missing $WORKER_DIR/.env: copy .env.example and set WORKER_KEY" >&2; exit 1; }
     grep -q '^WORKER_KEY=.\{16,\}' "$WORKER_DIR/.env" || { echo "WORKER_KEY in .env must be set (16+ characters)" >&2; exit 1; }
     # The key is a credential: only this user may read it.

@@ -26,7 +26,7 @@ Any alternative solutions or features you've considered.
 - [ ] This does not need the worker to accept incoming connections: it only makes outgoing calls.
 - [ ] This does not need the worker to keep audio, photos or transcripts.
 - [ ] This does not loosen how the worker treats audio, photos, transcripts and the vault address as
-      untrusted (see "Invariants" in `CLAUDE.md`).
+      untrusted (see "Invariants" in `AGENTS.md`).
 - [ ] This does not need the worker to hold nutrition data: ingredient candidates come from the public
       ingredient search, never from the model.
 

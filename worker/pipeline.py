@@ -10,7 +10,8 @@ from contextlib import asynccontextmanager
 from worker import vault
 from worker.client import LeaseLost, ServerClient
 from worker.config import Settings
-from worker.extract import extract
+from worker.extract import ModelUnavailable, extract
+from worker.readiness import models_unready
 from worker.resolve import resolve
 from worker.schemas import CaptureResult, Extraction, Job
 from worker.stt import transcribe
@@ -34,6 +35,7 @@ class Steps:
     """The slow stages, injectable so the orchestration can be tested without Handy or an LLM."""
 
     def __init__(self, settings: Settings):
+        self._settings = settings
         self.transcribe: Callable[[bytes], Awaitable[str]] = lambda audio: transcribe(audio, settings)
         self.extract = lambda text: extract(text, settings)
         self.resolve = lambda extraction: resolve(extraction, settings)
@@ -42,6 +44,10 @@ class Steps:
             return await describe(await normalize(image, settings), settings)
 
         self.see: Callable[[bytes], Awaitable[tuple[str, Extraction]]] = see
+
+    async def unready(self) -> str | None:
+        """None when a job can be processed now, else why not. Checked before each claim."""
+        return await models_unready(self._settings)
 
 
 @asynccontextmanager
@@ -123,6 +129,10 @@ async def process(job: Job, client: ServerClient, settings: Settings, steps: Ste
                 await client.fail(job.lease_id, VAULT_DELIVERY_FAILED)
     except LeaseLost:
         log.warning("lost the lease on %s", job.ticket_id)
+    except ModelUnavailable as exc:
+        # Not the job's fault: neither fail it nor tell the phone. The heartbeat stops, the lease expires and
+        # the server requeues the job; its attempt cap (max_attempts) ends the loop if this keeps happening.
+        log.warning("job %s left to requeue: %s", job.ticket_id, exc)
     except Exception as exc:
         # The detail stays in the log; what the phone sees is a short, content-free reason.
         log.exception("job %s failed", job.ticket_id)

@@ -10,5 +10,5 @@
 
 - [ ] The change is focused: one concern per pull request
 - [ ] Tests cover the new behaviour, or this PR explains why they don't
-- [ ] The "Invariants" in `CLAUDE.md` still hold: outgoing calls only, nothing kept, untrusted input stays untrusted
+- [ ] The "Invariants" in `AGENTS.md` still hold: outgoing calls only, nothing kept, untrusted input stays untrusted
 - [ ] Documentation is updated where behaviour changed (README, and `.env.example` for a new setting)

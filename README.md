@@ -141,14 +141,10 @@ When a job fails, the app only sees an error type. The details are in the log (`
 The suite needs no network, Handy, LM Studio or recognition server: every call out is mocked. Two tests run
 the real `ffmpeg` and `ffprobe`, and are skipped when ffmpeg is missing.
 
-## Using with Claude Code
+## Using a coding agent
 
-This project includes a [CLAUDE.md](CLAUDE.md) that gives Claude Code full context on the processing flow,
+This project includes an [AGENTS.md](AGENTS.md) that gives coding agents full context on the processing flow,
 the security invariants and the commands.
-
-```bash
-claude    # Start Claude Code — reads CLAUDE.md automatically
-```
 
 ## Contributing
 

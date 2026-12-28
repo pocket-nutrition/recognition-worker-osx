@@ -77,6 +77,42 @@ async def test_candidates_come_from_the_search_with_rank_based_scores(settings):
     assert item.quantity == 150 and item.unit == "g"
 
 
+def search(*hits: dict) -> httpx.MockTransport:
+    return httpx.MockTransport(lambda request: httpx.Response(200, json=list(hits)))
+
+
+RICE = Extraction(language="fr", items=[SpokenItem(raw_text="du riz", query="riz")])
+
+
+async def test_candidates_carry_what_tells_them_apart(settings):
+    hits = search(
+        {"ingredientId": "rice_white", "label": "riz blanc", "brand": None, "productType": "ingredient", "exactMatch": True},
+        {"ingredientId": "off:1", "label": "Riz", "brand": "Riceland", "productType": "off_product", "exactMatch": True},
+    )
+    (item,) = await resolve(RICE, settings, hits)
+    assert [(c.brand, c.product_type, c.exact_match) for c in item.candidates] == [
+        (None, "ingredient", True),
+        ("Riceland", "off_product", True),
+    ]
+
+
+async def test_ingredients_come_before_products_and_exact_names_first(settings):
+    hits = search(
+        {"ingredientId": "off:1", "label": "Riz", "productType": "off_product", "exactMatch": True},
+        {"ingredientId": "wild_rice", "label": "riz sauvage", "productType": "ingredient", "exactMatch": False},
+        {"ingredientId": "puffed_rice", "label": "riz soufflé", "productType": "ingredient", "exactMatch": False},
+        {"ingredientId": "rice_white", "label": "riz blanc", "productType": "ingredient", "exactMatch": True},
+    )
+    (item,) = await resolve(RICE, settings, hits)
+    assert [c.ingredient_id for c in item.candidates] == ["rice_white", "wild_rice", "puffed_rice", "off:1"]
+    assert [c.score for c in item.candidates] == sorted((c.score for c in item.candidates), reverse=True)
+
+
+async def test_an_api_without_the_new_fields_leaves_them_unknown(settings):
+    (item,) = await resolve(RICE, settings, search({"ingredientId": "rice_white", "label": "riz blanc"}))
+    assert item.candidates[0].exact_match is None and item.candidates[0].product_type is None
+
+
 def test_handy_result_is_the_last_json_line_among_log_noise():
     out = b'[INFO] loading\n{"not": "this"}\n{"text":" deux oeufs ","rtf":4.6}\n'
     assert parse_handy_output(out) == "deux oeufs"

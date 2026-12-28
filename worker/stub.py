@@ -151,6 +151,7 @@ class StubSteps(Steps):
     """Drop-in for `Steps`: same stages, deterministic answers from the config, real ingredient search."""
 
     def __init__(self, settings: Settings, config: StubConfig, duration=clip_duration, pixels=sample_rgb):
+        self._settings = settings
         self._config = config
         self._by_text = {
             config.cases[b.case].text: config.cases[b.case] for b in config.audio.buckets if not config.cases[b.case].error
@@ -186,6 +187,9 @@ class StubSteps(Steps):
 
     def _extraction(self, case: Case) -> Extraction:
         return Extraction(language=self._config.language, items=list(case.items))
+
+    async def unready(self) -> str | None:
+        return None  # no model to wait for
 
 
 def build_steps(settings: Settings) -> Steps:

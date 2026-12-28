@@ -66,7 +66,7 @@ Pull requests that change behavior without an accompanying test will be asked to
 
 ## Security invariants
 
-Read the "Invariants" section in [CLAUDE.md](CLAUDE.md) before touching the pipeline. The worker runs on a
+Read the "Invariants" section in [AGENTS.md](AGENTS.md) before touching the pipeline. The worker runs on a
 machine on a private network and handles content anyone with the app can send, so audio, photos, transcripts
 and the vault address are all untrusted. A change must not:
 
@@ -110,7 +110,7 @@ Security tab instead.
 - There is no release pipeline and no container image: the worker runs from a checkout
   (`deploy/launchd.sh`).
 
-## Using Claude Code
+## Using a coding agent
 
-This repository includes a [CLAUDE.md](CLAUDE.md) with the processing flow, the layout, the commands and the
-invariants. Run `claude` in the repository root and it reads the file automatically.
+This repository includes an [AGENTS.md](AGENTS.md) with the processing flow, the layout, the commands and the
+invariants.

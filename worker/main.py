@@ -16,7 +16,22 @@ async def run(settings: Settings, client: ServerClient, stop: asyncio.Event, ste
     """Pull and process jobs one at a time until `stop` is set."""
     steps = steps or build_steps(settings)
     backoff = 1.0
+    blocked: str | None = None
     while not stop.is_set():
+        # Take a job only when it can be processed: one claimed while the models are down would just fail.
+        reason = await steps.unready()
+        if reason != blocked:
+            if reason:
+                log.warning("not claiming jobs: %s", reason)
+            else:
+                log.info("models ready, claiming jobs")
+            blocked = reason
+        if reason:
+            try:
+                await asyncio.wait_for(stop.wait(), settings.ready_retry_s)
+            except asyncio.TimeoutError:
+                pass
+            continue
         try:
             job = await client.claim()
             backoff = 1.0

@@ -43,4 +43,4 @@ echo "  2. Install Handy with the Cohere Transcribe model, and start LM Studio's
 echo "  3. Run in the foreground: .venv/bin/python -m worker.main"
 echo "     or start it at login:  deploy/launchd.sh install"
 echo "  4. Run tests: .venv/bin/pytest"
-echo "  5. Using Claude Code? CLAUDE.md has all the context."
+echo "  5. Using a coding agent? AGENTS.md has all the context."

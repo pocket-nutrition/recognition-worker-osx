@@ -1,6 +1,4 @@
-# CLAUDE.md
-
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+# AGENTS.md
 
 Worker that runs on a Mac you control and processes meal-recording and meal-photo jobs for [`recognition`](https://github.com/pocket-nutrition/recognition) (worker pipeline). It **pulls** work, so nothing on the Mac is exposed to the internet.
 
@@ -14,7 +12,7 @@ claim → photo (image/*) → ffmpeg re-encode (JPEG, ≤ max_image_px, no metad
 
 A job is a photo when its `audio_content_type` starts with `image/` (the server's media route keeps the name `audio`). Photos skip the `transcribing` stage, and the model's one-line description is returned in `transcript` so the phone needs no new field. `WORKER_VISION_MODEL` must accept images; empty means `WORKER_LLM_MODEL` is used (`google/gemma-4-e4b` does, ~30 s per photo on an Apple silicon MacBook, 2026-11-02).
 
-Contract with the server: [`recognition`](https://github.com/pocket-nutrition/recognition), `CLAUDE.md` ("Worker routes"). Wire shapes: `worker/schemas.py`.
+Contract with the server: [`recognition`](https://github.com/pocket-nutrition/recognition), `AGENTS.md` ("Worker routes"). Wire shapes: `worker/schemas.py`.
 
 ## Layout
 

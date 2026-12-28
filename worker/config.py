@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     # Must stay <= the server's max_wait_s (25).
     claim_wait_s: float = 20
     heartbeat_s: float = 30
+    # How often to check again whether the model server is up, while it is not (no job is claimed meanwhile).
+    ready_retry_s: float = 15
     candidates_per_item: int = 5
     max_items: int = 20
     vault_timeout_s: float = 10

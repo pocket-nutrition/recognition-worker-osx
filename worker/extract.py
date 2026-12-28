@@ -61,6 +61,10 @@ class ExtractionError(Exception):
     pass
 
 
+class ModelUnavailable(ExtractionError):
+    """The model server could not be reached at all: the job is not at fault and should be retried later."""
+
+
 async def extract(
     transcript: str, settings: Settings, transport: httpx.AsyncBaseTransport | None = None
 ) -> Extraction:
@@ -93,5 +97,7 @@ async def chat_json(
             resp.raise_for_status()
         content = resp.json()["choices"][0]["message"]["content"]
         return model.model_validate_json(content)
+    except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+        raise ModelUnavailable(f"model server unreachable ({type(exc).__name__})") from exc
     except (httpx.HTTPError, KeyError, IndexError, ValidationError, ValueError) as exc:
         raise ExtractionError(f"language model gave no usable answer ({type(exc).__name__})") from exc
